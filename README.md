@@ -6,7 +6,10 @@ für eure oft gekauften Produkte, verfolgt die Preise und zeigt einen Hinweis, w
 ## Was sie macht
 
 - **Online-Shops (automatisch):** Billa und Penny – Preis, Normalpreis, Rabatt, Gültigkeit.
-- **Lidl (optional):** nutzt die Sensoren der Erweiterung „Lidl Weekly Offers“.
+- **Lidl (automatisch):** nutzt die Sensoren der Erweiterung „Lidl Weekly Offers“, inklusive Non-Food-Aktionen.
+- **Action (automatisch):** nutzt die Wochenangebote der Erweiterung „Action.com (European Non-Food-Discounter)“ –
+  ideal für Haushaltsartikel wie Messbecher, Besen, Töpfe oder Besteck.
+- **Weitere Quellen:** beliebige Sensoren mit einer Angebotsliste in den Attributen lassen sich zusätzlich auswählen.
 - **Flugblätter (halbautomatisch):** Angebote aus eingescannten Flugblättern (Spar, Hofer, ADEG, Nah & Frisch …)
   über den Dienst `rabattschmeee.add_flyer_offers`; sie gelten bis zu ihrem Ablaufdatum.
 - **Oft gekauft & üblicher Preis:** wertet die Belegpositionen der Liste „WG Ausgaben“ aus

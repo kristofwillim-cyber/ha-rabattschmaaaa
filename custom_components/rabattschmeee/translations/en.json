@@ -11,7 +11,8 @@
           "threshold": "Notify from saving",
           "interval_hours": "Check every",
           "top_n": "Frequently bought products to watch",
-          "lidl_entities": "Lidl offers (sensors of the Lidl integration, optional)"
+          "lidl_entities": "Additional offer sensors (optional)",
+          "auto_sources": "Use offers from Lidl and Action integrations automatically"
         }
       }
     },
@@ -33,7 +34,8 @@
           "threshold": "Notify from saving",
           "interval_hours": "Check every",
           "top_n": "Frequently bought products to watch",
-          "lidl_entities": "Lidl offers (sensors of the Lidl integration, optional)"
+          "lidl_entities": "Additional offer sensors (optional)",
+          "auto_sources": "Use offers from Lidl and Action integrations automatically"
         }
       }
     }

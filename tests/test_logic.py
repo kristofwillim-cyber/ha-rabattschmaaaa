@@ -39,3 +39,23 @@ def test_match_and_alert():
 def test_flyer_offer():
     o = logic.clean_flyer_offer({"shop": "Spar", "name": "Milka Alpenmilch", "price": "0,99", "regular_price": 1.79, "valid_until": "2027-01-07"})
     assert o["price"] == 0.99 and o["discount"] == 45 and o["shop"] == "Spar"
+
+
+def test_compound_words():
+    assert logic.match_score("Besen", "Vivess Schneebesen 22cm") < 0.5
+    assert logic.match_score("Milch", "Ja! Natürlich Vollmilch 3.5%") >= 0.6
+    assert logic.match_score("Messbecher", "Nutella Eisbecher") < 0.5
+
+
+def test_lidl_and_action_fields():
+    lidl = logic.parse_generic_offer({"title": "Kochtopf-Set 3-tlg.", "brand": "ERNESTO", "price": "19.99", "old_price": "24.99",
+                                      "discount": "-20%", "packaging": "je Set", "start_date": "2026-12-29", "end_date": "2027-01-03",
+                                      "image_url": "https://x/img.jpg"}, "Lidl", "lidl", "lidl")
+    assert lidl["price"] == 19.99 and lidl["regular_price"] == 24.99 and lidl["discount"] == 20
+    assert lidl["valid_from"] == "2026-12-29" and lidl["valid_until"] == "2027-01-03"
+    knaller = logic.parse_generic_offer({"title": "Saft", "price": "1.99", "discount": "1+1 gratis"}, "Lidl", "lidl", "lidl")
+    assert knaller["discount"] == 0
+    action = logic.parse_generic_offer({"title": "Messbecher 1 l", "price": 0.89, "regular_price": None, "url": "https://action/x",
+                                        "valid_from": "2026-12-24T00:00:00", "valid_to": "2026-12-30T23:59:59"}, "Action", "action", "action")
+    assert action["price"] == 0.89 and action["valid_until"] == "2026-12-30"
+    assert logic.best_offers("Messbecher", [action])[0]["shop"] == "Action"

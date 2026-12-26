@@ -191,6 +191,12 @@ def parse_rewe_product(p: dict[str, Any], shop: str) -> dict[str, Any] | None:
     }
 
 
+# Vorsilben, die das Produkt nicht ändern (Vollmilch ist Milch, ein Schneebesen ist kein Besen)
+FOOD_MODIFIERS = {"voll", "mager", "halb", "bio", "frisch", "roh", "h", "heu", "alpen", "weide", "hafer", "soja",
+                  "mandel", "reis", "dinkel", "weizen", "roggen", "vollkorn", "sonnenblumen", "oliven", "raps",
+                  "rind", "schweine", "puten", "huhn", "hühner", "kalb", "lamm", "bergkäse", "jung", "fein", "grob"}
+
+
 def match_score(wanted: str, offer_name: str, offer_brand: str = "") -> float:
     """0..1: wie gut passt ein Shop-Produkt zum gesuchten Artikel."""
     want = set(tokens(expand(re.sub(r"\([^)]*\)", " ", wanted))))
@@ -203,8 +209,8 @@ def match_score(wanted: str, offer_name: str, offer_brand: str = "") -> float:
             hits += 1
         elif any(h.startswith(w) or w.startswith(h) for h in have if min(len(h), len(w)) >= 4):
             hits += 0.7
-        elif any(w in h for h in have if len(w) >= 5):  # „milch“ in „vollmilch“
-            hits += 0.5
+        elif any(h.endswith(w) and h[: -len(w)] in FOOD_MODIFIERS for h in have if len(w) >= 4):
+            hits += 0.6  # „milch“ in „vollmilch“, aber nicht „besen“ in „schneebesen“
     score = hits / len(want)
     ws, os_ = size_of(wanted), size_of(offer_name)
     if ws and os_ and ws[0] == os_[0]:
@@ -287,15 +293,18 @@ def parse_generic_offer(raw: dict[str, Any], shop: str, shop_id: str, source: st
         return None
     name = _first(raw, "name", "title", "product", "productName", "description")
     price = _num(_first(raw, "price", "preis", "discountedPrice", "discount_price", "currentPrice", "price_current"))
+    if price is None and isinstance(raw.get("price"), dict):
+        price = _num(raw["price"].get("value") or raw["price"].get("amount"))
     if not name or price is None or price <= 0:
         return None
     if price > 1000:  # Cent-Angaben
         price = price / 100
-    regular = _num(_first(raw, "regular_price", "normalpreis", "old_price", "oldPrice", "original_price",
+    regular = _num(_first(raw, "regular_price", "normalpreis", "old_price", "oldPriceValue", "oldPrice", "original_price",
                           "originalPrice", "price_original", "strikePrice", "crossed"))
     if regular and regular > 1000:
         regular = regular / 100
-    disc = _num(_first(raw, "discount", "rabatt", "discountPercentage", "discount_percent"))
+    disc_raw = _first(raw, "discount", "rabatt", "discountPercentage", "discount_percent")
+    disc = None if isinstance(disc_raw, str) and "%" not in disc_raw else _num(disc_raw)  # „1+1 gratis“ ist kein Prozentwert
     discount = abs(int(disc)) if disc else (round((1 - price / regular) * 100) if regular and regular > price else 0)
     brand = _first(raw, "brand", "marke") or ""
     if isinstance(brand, dict):
@@ -306,8 +315,10 @@ def parse_generic_offer(raw: dict[str, Any], shop: str, shop_id: str, source: st
         "price": round(price, 2), "regular_price": round(regular, 2) if regular and regular > price else None,
         "discount": discount, "promotion": True,
         "valid_until": str(_first(raw, "valid_until", "gueltig_bis", "validTo", "valid_to", "endDate", "end_date") or "")[:10] or None,
+        "unit_price_text": str(_first(raw, "price_per_unit", "unit_price", "basePrice") or ""),
         "valid_from": str(_first(raw, "valid_from", "gueltig_ab", "validFrom", "valid_from_date", "startDate", "start_date") or "")[:10] or None,
         "unit_price": None, "unit": "", "url": _first(raw, "url", "link"), "image": _first(raw, "image", "imageUrl", "image_url"),
+        "category": str(_first(raw, "category", "category_slug") or ""),
         "source": source, "id": raw.get("id"),
     }
 

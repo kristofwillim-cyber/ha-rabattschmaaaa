@@ -7,7 +7,8 @@ CONF_EXPENSES = "expenses_list"
 CONF_THRESHOLD = "threshold"
 CONF_INTERVAL = "interval_hours"
 CONF_TOP_N = "top_n"
-CONF_LIDL = "lidl_entities"
+CONF_LIDL = "lidl_entities"  # weitere Angebots-Sensoren (Name aus Kompatibilitätsgründen)
+CONF_AUTO_SOURCES = "auto_sources"
 
 DEFAULT_SHOPS = ["billa", "penny"]
 DEFAULT_SHOPPING = "todo.wg_einkaufsliste"

@@ -75,6 +75,29 @@ async def test_services(hass: HomeAssistant, aioclient_mock):
     assert found["offers"]
 
 
+async def test_lidl_and_action_sources(hass: HomeAssistant, aioclient_mock):
+    from homeassistant.helpers import entity_registry as er
+
+    reg = er.async_get(hass)
+    reg.async_get_or_create("sensor", "lidl", "lidl_store1", suggested_object_id="lidl_offers")
+    hass.states.async_set("sensor.lidl_offers", "1", {"discounts": [
+        {"title": "Kinder Choco Fresh 5er", "brand": "Kinder", "price": "1.49", "old_price": "2.29", "discount": "-35%",
+         "packaging": "102,5 g", "start_date": "2026-12-01", "end_date": "2099-01-01"}]})
+
+    async def weekly(call):
+        return {"items": [{"title": "Messbecher 1 l", "price": 0.89, "regular_price": 1.29, "url": "https://action/x",
+                           "valid_from": "2026-12-01T00:00:00", "valid_to": "2099-01-01T00:00:00"}]}
+
+    hass.services.async_register("action_eu_discounter", "weekly_deals_list", weekly, supports_response=SupportsResponse.ONLY)
+    await _setup(hass, aioclient_mock)
+    ov = hass.states.get("sensor.rabattschmeee_angebote")
+    assert ov.attributes["sources"] == {"Action": 1, "Lidl": 1}
+    choco = next(i for i in ov.attributes["items"] if i["name"] == "Kinder Choco Fresh")
+    assert choco["best"]["shop"] == "Lidl" and choco["best"]["price"] == 1.49
+    found = await hass.services.async_call(DOMAIN, "search", {"query": "Messbecher"}, blocking=True, return_response=True)
+    assert found["offers"][0]["shop"] == "Action"
+
+
 async def test_config_flow(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert result["type"] == "form"

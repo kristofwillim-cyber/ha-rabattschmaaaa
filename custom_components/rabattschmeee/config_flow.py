@@ -10,7 +10,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
-    CONF_EXPENSES, CONF_INTERVAL, CONF_LIDL, CONF_SHOPPING, CONF_SHOPS, CONF_THRESHOLD, CONF_TOP_N,
+    CONF_AUTO_SOURCES, CONF_EXPENSES, CONF_INTERVAL, CONF_LIDL, CONF_SHOPPING, CONF_SHOPS, CONF_THRESHOLD, CONF_TOP_N,
     DEFAULT_EXPENSES, DEFAULT_INTERVAL, DEFAULT_SHOPPING, DEFAULT_SHOPS, DEFAULT_THRESHOLD, DEFAULT_TOP_N, DOMAIN,
 )
 
@@ -30,6 +30,7 @@ def _schema(d: dict[str, Any]) -> vol.Schema:
             selector.NumberSelectorConfig(min=2, max=48, step=1, unit_of_measurement="h", mode=selector.NumberSelectorMode.BOX)),
         vol.Required(CONF_TOP_N, default=d.get(CONF_TOP_N, DEFAULT_TOP_N)): selector.NumberSelector(
             selector.NumberSelectorConfig(min=3, max=30, step=1, mode=selector.NumberSelectorMode.BOX)),
+        vol.Required(CONF_AUTO_SOURCES, default=d.get(CONF_AUTO_SOURCES, True)): selector.BooleanSelector(),
         vol.Optional(CONF_LIDL, default=d.get(CONF_LIDL, [])): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="sensor", multiple=True)),
     })

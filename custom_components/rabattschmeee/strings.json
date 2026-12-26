@@ -11,7 +11,8 @@
           "threshold": "Hinweis ab Ersparnis",
           "interval_hours": "Abfrage alle",
           "top_n": "Oft gekaufte Produkte beobachten (Anzahl)",
-          "lidl_entities": "Lidl-Angebote (Sensoren der Lidl-Erweiterung, optional)"
+          "lidl_entities": "Weitere Angebots-Sensoren (optional)",
+          "auto_sources": "Angebote der Lidl- und Action-Erweiterung automatisch nutzen"
         }
       }
     },
@@ -33,7 +34,8 @@
           "threshold": "Hinweis ab Ersparnis",
           "interval_hours": "Abfrage alle",
           "top_n": "Oft gekaufte Produkte beobachten (Anzahl)",
-          "lidl_entities": "Lidl-Angebote (Sensoren der Lidl-Erweiterung, optional)"
+          "lidl_entities": "Weitere Angebots-Sensoren (optional)",
+          "auto_sources": "Angebote der Lidl- und Action-Erweiterung automatisch nutzen"
         }
       }
     }

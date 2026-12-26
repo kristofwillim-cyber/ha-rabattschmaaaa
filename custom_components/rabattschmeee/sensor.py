@@ -12,7 +12,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 from .coordinator import RabattCoordinator
 
-BIG = frozenset({"items", "frequent", "alerts", "flyer", "errors", "offers", "shops"})
+BIG = frozenset({"items", "frequent", "alerts", "flyer", "errors", "offers", "shops", "sources"})
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
@@ -63,7 +63,7 @@ class OverviewSensor(Base):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         d = self.coordinator.data or {}
-        return {k: d.get(k) for k in ("updated", "items", "frequent", "flyer", "errors", "shops", "threshold")}
+        return {k: d.get(k) for k in ("updated", "items", "frequent", "flyer", "errors", "shops", "sources", "threshold")}
 
 
 class AlertSensor(Base):

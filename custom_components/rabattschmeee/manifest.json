@@ -2,7 +2,9 @@
   "domain": "rabattschmeee",
   "name": "Rabattschmeee",
   "after_dependencies": [
-    "todo"
+    "todo",
+    "lidl",
+    "action_eu_discounter"
   ],
   "codeowners": [],
   "config_flow": true,
@@ -11,5 +13,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/kristofwillim-cyber/ha-rabattschmaaaa/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

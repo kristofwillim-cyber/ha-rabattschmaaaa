@@ -8,6 +8,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -16,7 +17,7 @@ from homeassistant.util import dt as dt_util
 from . import logic
 from .api import ShopClient
 from .const import (
-    CONF_EXPENSES, CONF_INTERVAL, CONF_LIDL, CONF_SHOPPING, CONF_SHOPS, CONF_THRESHOLD, CONF_TOP_N,
+    CONF_AUTO_SOURCES, CONF_EXPENSES, CONF_INTERVAL, CONF_LIDL, CONF_SHOPPING, CONF_SHOPS, CONF_THRESHOLD, CONF_TOP_N,
     DEFAULT_EXPENSES, DEFAULT_INTERVAL, DEFAULT_SHOPPING, DEFAULT_SHOPS, DEFAULT_THRESHOLD, DEFAULT_TOP_N,
     DOMAIN, MAX_WATCHED, REQUEST_DELAY, STORAGE_VERSION,
 )
@@ -36,6 +37,8 @@ class RabattCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.threshold: int = int(opts.get(CONF_THRESHOLD, DEFAULT_THRESHOLD))
         self.top_n: int = int(opts.get(CONF_TOP_N, DEFAULT_TOP_N))
         self.lidl: list[str] = list(opts.get(CONF_LIDL, []) or [])
+        self.auto_sources: bool = bool(opts.get(CONF_AUTO_SOURCES, True))
+        self._extra: list[dict[str, Any]] = []
         interval = int(opts.get(CONF_INTERVAL, DEFAULT_INTERVAL))
         super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(hours=interval), config_entry=entry)
         self.client = ShopClient(async_get_clientsession(hass), REQUEST_DELAY)
@@ -64,19 +67,52 @@ class RabattCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return []
         return (resp or {}).get(entity_id, {}).get("items", [])
 
-    def _lidl_offers(self) -> list[dict[str, Any]]:
+    def _sensor_offers(self, entity_id: str, shop: str) -> list[dict[str, Any]]:
+        st = self.hass.states.get(entity_id)
         offers: list[dict[str, Any]] = []
-        for ent in self.lidl:
-            st = self.hass.states.get(ent)
-            if not st:
+        if not st:
+            return offers
+        for key, value in st.attributes.items():
+            if key in ("offer_counts_by_week", "app_offer_periods"):
                 continue
-            for value in st.attributes.values():
-                if isinstance(value, list) and value and isinstance(value[0], dict):
-                    for raw in value:
-                        o = logic.parse_generic_offer(raw, "Lidl", "lidl", "lidl")
-                        if o:
-                            offers.append(o)
+            if isinstance(value, list) and value and isinstance(value[0], dict):
+                for raw in value:
+                    o = logic.parse_generic_offer(raw, shop, shop.lower(), shop.lower())
+                    if o:
+                        offers.append(o)
         return offers
+
+    async def _load_extra_offers(self) -> list[dict[str, Any]]:
+        """Angebote anderer Erweiterungen: Lidl (Sensoren), Action (Dienst) und frei gewählte Sensoren."""
+        offers: list[dict[str, Any]] = []
+        sensors: dict[str, str] = {ent: "Lidl" if "lidl" in ent else "Extra" for ent in self.lidl}
+        if self.auto_sources:
+            for ent in er.async_get(self.hass).entities.values():
+                if ent.platform == "lidl" and ent.domain == "sensor" and not ent.disabled_by:
+                    st = self.hass.states.get(ent.entity_id)
+                    if st and isinstance(st.attributes.get("discounts"), list):
+                        sensors.setdefault(ent.entity_id, "Lidl")
+        for ent, shop in sensors.items():
+            offers += self._sensor_offers(ent, shop)
+        if self.auto_sources and self.hass.services.has_service("action_eu_discounter", "weekly_deals_list"):
+            try:
+                resp = await self.hass.services.async_call(
+                    "action_eu_discounter", "weekly_deals_list", {}, blocking=True, return_response=True)
+                for raw in (resp or {}).get("items", []):
+                    o = logic.parse_generic_offer(raw, "Action", "action", "action")
+                    if o:
+                        offers.append(o)
+                self.client.errors.pop("action", None)
+            except Exception as err:  # noqa: BLE001 - Action noch nicht geladen o. Ä.
+                self.client.errors["action"] = str(err)[:80] or err.__class__.__name__
+        # doppelte Einträge (Lidl „Offers“ und „Offers Preview“ überschneiden sich nicht, Sicherheit schadet nicht)
+        seen, unique = set(), []
+        for o in offers:
+            ident = (o["shop_id"], o["name"], o["price"], o.get("valid_from"))
+            if ident not in seen:
+                seen.add(ident)
+                unique.append(o)
+        return unique
 
     def _active_flyer(self) -> list[dict[str, Any]]:
         today = dt_util.now().date().isoformat()
@@ -117,7 +153,8 @@ class RabattCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             watched.append({**f.as_dict(), "source": "haeufig"})
         watched = watched[:MAX_WATCHED]
 
-        extra = [o for o in self._lidl_offers() + self._active_flyer() if o]
+        self._extra = await self._load_extra_offers()
+        extra = [o for o in self._extra + self._active_flyer() if o]
         cache: dict[tuple[str, str], list[dict[str, Any]]] = {}
 
         async def search(shop: str, q: str) -> list[dict[str, Any]]:
@@ -161,6 +198,7 @@ class RabattCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "flyer": self.saved.get("flyer", []),
             "errors": dict(self.client.errors),
             "shops": self.shops,
+            "sources": {s: sum(1 for o in self._extra if o["shop"] == s) for s in sorted({o["shop"] for o in self._extra})},
             "threshold": self.threshold,
         }
 
@@ -192,7 +230,7 @@ class RabattCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.async_request_refresh()
 
     async def free_search(self, query: str) -> list[dict[str, Any]]:
-        offers: list[dict[str, Any]] = [o for o in self._lidl_offers() + self._active_flyer() if o]
+        offers: list[dict[str, Any]] = [o for o in self._extra + self._active_flyer() if o]
         for shop in self.shops:
             offers += await self.client.search(shop, logic.search_query(query) or query)
         return logic.best_offers(query, offers, min_score=0.5, limit=10)
