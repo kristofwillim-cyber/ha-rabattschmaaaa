@@ -1,0 +1,15 @@
+{
+  "domain": "rabattschmeee",
+  "name": "Rabattschmeee",
+  "after_dependencies": [
+    "todo"
+  ],
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/kristofwillim-cyber/ha-rabattschmaaaa",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/kristofwillim-cyber/ha-rabattschmaaaa/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

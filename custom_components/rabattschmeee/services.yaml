@@ -1,0 +1,27 @@
+refresh:
+mark_seen:
+  fields:
+    id:
+      example: "alle"
+      selector:
+        text:
+add_flyer_offers:
+  fields:
+    offers:
+      required: true
+      example: '[{"shop": "Spar", "name": "Milka Alpenmilch 100 g", "price": 0.99, "regular_price": 1.79, "valid_until": "2027-01-07"}]'
+      selector:
+        object:
+remove_flyer_offer:
+  fields:
+    id:
+      example: "alle"
+      selector:
+        text:
+search:
+  fields:
+    query:
+      required: true
+      example: "Vollmilch 1 l"
+      selector:
+        text:

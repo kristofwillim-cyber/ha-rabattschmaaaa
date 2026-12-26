@@ -1,0 +1,87 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Rabattschmeee",
+        "description": "Angebote und Preis-Tracking für eure Einkaufsliste.",
+        "data": {
+          "shops": "Online-Shops",
+          "shopping_list": "Einkaufsliste",
+          "expenses_list": "Ausgaben (mit Belegpositionen)",
+          "threshold": "Hinweis ab Ersparnis",
+          "interval_hours": "Abfrage alle",
+          "top_n": "Oft gekaufte Produkte beobachten (Anzahl)",
+          "lidl_entities": "Lidl-Angebote (Sensoren der Lidl-Erweiterung, optional)"
+        }
+      }
+    },
+    "error": {
+      "no_shops": "Bitte mindestens einen Shop wählen."
+    },
+    "abort": {
+      "already_configured": "Rabattschmeee ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Rabattschmeee",
+        "data": {
+          "shops": "Online-Shops",
+          "shopping_list": "Einkaufsliste",
+          "expenses_list": "Ausgaben (mit Belegpositionen)",
+          "threshold": "Hinweis ab Ersparnis",
+          "interval_hours": "Abfrage alle",
+          "top_n": "Oft gekaufte Produkte beobachten (Anzahl)",
+          "lidl_entities": "Lidl-Angebote (Sensoren der Lidl-Erweiterung, optional)"
+        }
+      }
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Jetzt aktualisieren",
+      "description": "Fragt die Shops sofort neu ab."
+    },
+    "mark_seen": {
+      "name": "Hinweis als gesehen markieren",
+      "description": "Blendet einen Schnäppchen-Hinweis aus.",
+      "fields": {
+        "id": {
+          "name": "Hinweis-ID",
+          "description": "ID des Hinweises oder „alle“."
+        }
+      }
+    },
+    "add_flyer_offers": {
+      "name": "Flugblatt-Angebote hinzufügen",
+      "description": "Speichert Angebote aus einem eingescannten Flugblatt.",
+      "fields": {
+        "offers": {
+          "name": "Angebote",
+          "description": "Liste mit shop, name, price, regular_price, valid_from, valid_until."
+        }
+      }
+    },
+    "remove_flyer_offer": {
+      "name": "Flugblatt-Angebot entfernen",
+      "description": "Entfernt ein gespeichertes Flugblatt-Angebot.",
+      "fields": {
+        "id": {
+          "name": "Angebots-ID",
+          "description": "ID des Angebots oder „alle“."
+        }
+      }
+    },
+    "search": {
+      "name": "Angebote suchen",
+      "description": "Sucht ein Produkt in allen Shops und Flugblättern.",
+      "fields": {
+        "query": {
+          "name": "Suchbegriff",
+          "description": "Zum Beispiel „Vollmilch 1 l“."
+        }
+      }
+    }
+  }
+}
