@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
@@ -122,6 +123,9 @@ class RabattCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     # ---------- Abruf ----------
     async def _async_update_data(self) -> dict[str, Any]:
+        # Nach einem Neustart sind die Listen evtl. noch nicht geladen: dann in 2 Minuten erneut versuchen
+        if not (self.hass.states.get(self.shopping) and self.hass.states.get(self.expenses)):
+            async_call_later(self.hass, 120, self._retry_refresh)
         exp_items = await self._todo_items(self.expenses)
         expenses = []
         for it in exp_items:
@@ -201,6 +205,9 @@ class RabattCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "sources": {s: sum(1 for o in self._extra if o["shop"] == s) for s in sorted({o["shop"] for o in self._extra})},
             "threshold": self.threshold,
         }
+
+    async def _retry_refresh(self, _now: Any) -> None:
+        await self.async_request_refresh()
 
     # ---------- Aktionen ----------
     async def mark_seen(self, alert_id: str | None) -> None:
